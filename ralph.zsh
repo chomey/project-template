@@ -2,22 +2,25 @@
 set -euo pipefail
 
 # Ralph Loop — Automated Claude iteration driver
-# Usage: ./ralph.zsh [count] [--yes] [--model MODEL]
+# Usage: ./ralph.zsh [count] [--yes] [--model MODEL] [--task N]
 #
 # Examples:
-#   ./ralph.zsh 20          # Run next 20 tasks
-#   ./ralph.zsh 5 --yes     # Run 5 tasks, skip confirmation
+#   ./ralph.zsh 20              # Run next 20 ready tasks sequentially
+#   ./ralph.zsh 5 --yes         # Run 5 tasks, skip confirmation
 #   ./ralph.zsh --model sonnet  # Use a specific model
+#   ./ralph.zsh --task 7        # Run only task 7 (for parallel use)
 
 # ── Parse args ──────────────────────────────────────────────
 TASK_COUNT=10
 AUTO_YES=false
 MODEL=""
+SPECIFIC_TASK=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --yes|-y) AUTO_YES=true; shift ;;
     --model|-m) MODEL="$2"; shift 2 ;;
+    --task|-t) SPECIFIC_TASK="$2"; shift 2 ;;
     [0-9]*) TASK_COUNT="$1"; shift ;;
     *) print "Unknown arg: $1"; exit 1 ;;
   esac
@@ -43,8 +46,7 @@ done
 # ── Check for placeholders ──────────────────────────────────
 if grep -q '{{.*}}' "$CLAUDE_FILE" 2>/dev/null; then
   print "${RED}ERROR: CLAUDE.md still has {{PLACEHOLDER}} values.${NC}"
-  print "Run the setup wizard first:"
-  print "  claude \"Read agents/SOFTWARE-ARCHITECT.md and follow its instructions\""
+  print "Run the setup wizard first: ./setup.zsh"
   exit 1
 fi
 
@@ -55,8 +57,32 @@ remaining_tasks=$((total_tasks - completed_tasks))
 
 START_TIME=$(date +%s)
 
+# ── Build Claude args ───────────────────────────────────────
+CLAUDE_ARGS=(--print --dangerously-skip-permissions --verbose)
+[[ -n "$MODEL" ]] && CLAUDE_ARGS+=(--model "$MODEL")
+
+# ── Specific task mode ──────────────────────────────────────
+if [[ -n "$SPECIFIC_TASK" ]]; then
+  print "${BLUE}━━━ Ralph: Task ${SPECIFIC_TASK} ━━━${NC}"
+  prompt="You are Ralph. Read PROMPT.md for your full instructions, but implement specifically Task ${SPECIFIC_TASK} from TASKS.md (not the first unchecked — Task ${SPECIFIC_TASK} specifically)."
+
+  set +e
+  claude "${CLAUDE_ARGS[@]}" "$prompt"
+  exit_code=$?
+  set -e
+
+  elapsed=$(($(date +%s) - START_TIME))
+  completed_now=$(grep -c '^\- \[x\]' "$TASKS_FILE" 2>/dev/null || echo 0)
+  print "{\"task\":${SPECIFIC_TASK},\"exit\":${exit_code},\"elapsed\":${elapsed},\"completed\":${completed_now},\"total\":${total_tasks},\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" >> "$LOG_FILE"
+
+  [[ $exit_code -ne 0 ]] && { print "${RED}Failed on Task ${SPECIFIC_TASK}.${NC}"; exit 1; }
+  print "${GREEN}Task ${SPECIFIC_TASK} complete (${elapsed}s)${NC}"
+  exit 0
+fi
+
+# ── Sequential mode ─────────────────────────────────────────
 print "${BLUE}╔══════════════════════════════════════╗${NC}"
-print "${BLUE}║          Ralph Loop v2.0              ║${NC}"
+print "${BLUE}║          Ralph Loop v3.0              ║${NC}"
 print "${BLUE}╚══════════════════════════════════════╝${NC}"
 print ""
 print "${BOLD}Progress:${NC} ${completed_tasks}/${total_tasks} done, ${remaining_tasks} remaining"
@@ -70,24 +96,18 @@ fi
 print "${BOLD}Queued:${NC}   ${TASK_COUNT} task(s)"
 print ""
 
-# ── Show queued tasks ───────────────────────────────────────
 grep '^\- \[ \]' "$TASKS_FILE" | head -n "$TASK_COUNT" | while IFS= read -r task; do
   print "  ${YELLOW}${task}${NC}"
 done
 print ""
 
-# ── Confirm ─────────────────────────────────────────────────
 if [[ "$AUTO_YES" == false ]]; then
   print -n "Proceed? [y/N] "
   read -r confirm
   [[ "$confirm" =~ ^[yY] ]] || { print "${YELLOW}Aborted.${NC}"; exit 0; }
 fi
 
-# ── Build Claude args ──────────────────────────────────────
-CLAUDE_ARGS=(--print --dangerously-skip-permissions --verbose)
-[[ -n "$MODEL" ]] && CLAUDE_ARGS+=(--model "$MODEL")
-
-# ── Run iterations ──────────────────────────────────────────
+STALE_COUNT=0
 for ((i = 1; i <= TASK_COUNT; i++)); do
   iter_start=$(date +%s)
 
@@ -97,14 +117,10 @@ for ((i = 1; i <= TASK_COUNT; i++)); do
 
   prompt=$(cat "$PROMPT_FILE")
 
-  # Run Claude with retry on transient failures
   MAX_RETRIES=2
   exit_code=1
   for ((retry = 0; retry <= MAX_RETRIES; retry++)); do
-    if [[ $retry -gt 0 ]]; then
-      print "${YELLOW}Retry ${retry}/${MAX_RETRIES}...${NC}"
-      sleep $((retry * 3))
-    fi
+    [[ $retry -gt 0 ]] && { print "${YELLOW}Retry ${retry}/${MAX_RETRIES}...${NC}"; sleep $((retry * 3)); }
 
     set +e
     claude "${CLAUDE_ARGS[@]}" "$prompt"
@@ -117,7 +133,6 @@ for ((i = 1; i <= TASK_COUNT; i++)); do
   iter_end=$(date +%s)
   iter_elapsed=$((iter_end - iter_start))
 
-  # ── Log to JSONL ──────────────────────────────────────────
   completed_now=$(grep -c '^\- \[x\]' "$TASKS_FILE" 2>/dev/null || echo 0)
   print "{\"iter\":${i},\"exit\":${exit_code},\"elapsed\":${iter_elapsed},\"completed\":${completed_now},\"total\":${total_tasks},\"retries\":${retry},\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" >> "$LOG_FILE"
 
@@ -126,16 +141,11 @@ for ((i = 1; i <= TASK_COUNT; i++)); do
     break
   fi
 
-  # ── Stale detection ────────────────────────────────────────
   completed_before=$((completed_tasks + i - 1))
   if [[ "$completed_now" -le "$completed_before" ]]; then
-    STALE_COUNT=${STALE_COUNT:-0}
     STALE_COUNT=$((STALE_COUNT + 1))
-    print "${YELLOW}Warning: no task was completed this iteration (stale x${STALE_COUNT}).${NC}"
-    if [[ $STALE_COUNT -ge 3 ]]; then
-      print "${RED}3 consecutive stale iterations. Likely stuck. Stopping.${NC}"
-      break
-    fi
+    print "${YELLOW}Warning: no task completed this iteration (stale x${STALE_COUNT}).${NC}"
+    [[ $STALE_COUNT -ge 3 ]] && { print "${RED}3 stale iterations. Stopping.${NC}"; break; }
   else
     STALE_COUNT=0
   fi
@@ -143,7 +153,6 @@ for ((i = 1; i <= TASK_COUNT; i++)); do
   print "${GREEN}Progress: ${completed_now}/${total_tasks} (${iter_elapsed}s)${NC}"
 done
 
-# ── Summary ─────────────────────────────────────────────────
 total_elapsed=$(($(date +%s) - START_TIME))
 completed_final=$(grep -c '^\- \[x\]' "$TASKS_FILE" 2>/dev/null || echo 0)
 

@@ -126,6 +126,20 @@ for ((i = 1; i <= TASK_COUNT; i++)); do
     break
   fi
 
+  # ── Stale detection ────────────────────────────────────────
+  completed_before=$((completed_tasks + i - 1))
+  if [[ "$completed_now" -le "$completed_before" ]]; then
+    STALE_COUNT=${STALE_COUNT:-0}
+    STALE_COUNT=$((STALE_COUNT + 1))
+    print "${YELLOW}Warning: no task was completed this iteration (stale x${STALE_COUNT}).${NC}"
+    if [[ $STALE_COUNT -ge 3 ]]; then
+      print "${RED}3 consecutive stale iterations. Likely stuck. Stopping.${NC}"
+      break
+    fi
+  else
+    STALE_COUNT=0
+  fi
+
   print "${GREEN}Progress: ${completed_now}/${total_tasks} (${iter_elapsed}s)${NC}"
 done
 

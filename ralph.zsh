@@ -97,22 +97,32 @@ for ((i = 1; i <= TASK_COUNT; i++)); do
 
   prompt=$(cat "$PROMPT_FILE")
 
-  # Run Claude — capture exit code without set -e killing us
-  set +e
-  claude "${CLAUDE_ARGS[@]}" "$prompt"
-  exit_code=$?
-  set -e
+  # Run Claude with retry on transient failures
+  MAX_RETRIES=2
+  exit_code=1
+  for ((retry = 0; retry <= MAX_RETRIES; retry++)); do
+    if [[ $retry -gt 0 ]]; then
+      print "${YELLOW}Retry ${retry}/${MAX_RETRIES}...${NC}"
+      sleep $((retry * 3))
+    fi
+
+    set +e
+    claude "${CLAUDE_ARGS[@]}" "$prompt"
+    exit_code=$?
+    set -e
+
+    [[ $exit_code -eq 0 ]] && break
+  done
 
   iter_end=$(date +%s)
   iter_elapsed=$((iter_end - iter_start))
 
   # ── Log to JSONL ──────────────────────────────────────────
   completed_now=$(grep -c '^\- \[x\]' "$TASKS_FILE" 2>/dev/null || echo 0)
-  print "{\"iter\":${i},\"exit\":${exit_code},\"elapsed\":${iter_elapsed},\"completed\":${completed_now},\"total\":${total_tasks},\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" >> "$LOG_FILE"
+  print "{\"iter\":${i},\"exit\":${exit_code},\"elapsed\":${iter_elapsed},\"completed\":${completed_now},\"total\":${total_tasks},\"retries\":${retry},\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" >> "$LOG_FILE"
 
   if [[ $exit_code -ne 0 ]]; then
-    print "${RED}Claude exited with code ${exit_code} on iteration ${i}.${NC}"
-    print "${YELLOW}Check .ralph-log.jsonl for history. Stopping.${NC}"
+    print "${RED}Failed after ${MAX_RETRIES} retries on iteration ${i}. Stopping.${NC}"
     break
   fi
 

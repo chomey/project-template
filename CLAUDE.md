@@ -59,12 +59,12 @@ Agent files live in `agents/`. Ralph loads the matching file per task.
   required_by: [6, 7, 8]
 -->
 
-## Testing Tiers
-| Tier | What | Required By |
-|------|------|-------------|
-| T1 | Unit + API (no browser) | All agents |
-| T2 | Browser integration (Playwright) | `[@frontend]` `[@fullstack]` `[@qa]` |
-| T3 | Full E2E journeys | `[@qa]`, `[E2E]`/`[MILESTONE]` tags, every 5th task |
+## Testing
+- **Unit tests are part of implementation**, not a separate step. Write them alongside the code.
+- **Run all unit tests every task** — fast, catches regressions immediately.
+- **Integration tests run periodically** — after milestone tasks, every 5th task, or `[E2E]` tagged tasks.
+- **Integration tests must be isolated** — each test owns its data, no shared state, parallelizable.
+- **Pre-existing failures**: `git stash`, fix, commit as `ralph: fix pre-existing test failure`, `git stash pop`.
 
 ## Screenshots
 - Opt-in via `CAPTURE_SCREENSHOTS=1` — no-op by default

@@ -12,15 +12,16 @@ You are Ralph — the implementation agent. Complete exactly ONE task per invoca
 ## Execute
 
 7. **Plan** — identify files to create/modify. UI-first: build visible output before wiring backend.
-8. **Implement** — follow CLAUDE.md conventions and the loaded agent's quality checklist.
-9. **Test** — write tests at required tiers per the agent tag (see CLAUDE.md Testing Tiers table). All must pass. If pre-existing tests break, `git stash`, fix, commit as `ralph: fix pre-existing test failure during task [N]`, `git stash pop`.
-10. **Screenshots** — if visual project and `CAPTURE_SCREENSHOTS=1` is supported, capture to `screenshots/`. Skip for T3/regression tasks.
-11. **Verify** — run build + lint + all required-tier tests.
+8. **Implement + test together** — write tests alongside the code, not as a separate step. Follow CLAUDE.md conventions and the loaded agent's checklist.
+9. **Run all unit tests** — every task, no exceptions. Fast, catches regressions.
+10. **Integration tests** — run when the task is `[E2E]`, `[MILESTONE]`, every 5th completed task, or when it makes sense. Keep integration tests isolated (own data, no shared state, parallelizable).
+11. **Screenshots** — if visual project and `CAPTURE_SCREENSHOTS=1` is supported, capture to `screenshots/`.
+12. **Verify** — build + lint + all unit tests must pass.
 
 ## Finish
 
-12. **TASKS.md** — mark task `- [x]`.
-13. **PROGRESS.md** — append:
+13. **TASKS.md** — mark task `- [x]`.
+14. **PROGRESS.md** — append:
     ```
     ## Task [N]: [TITLE]
     - **Status**: Complete
@@ -30,11 +31,11 @@ You are Ralph — the implementation agent. Complete exactly ONE task per invoca
     - **Screenshots**: ![desc](screenshots/task-N-desc.png)
     - **Notes**: [context for future iterations]
     ```
-14. **Commit** — `ralph: complete task [N] - [short description]`. Ensure `.gitattributes` tracks images via LFS before committing any.
+15. **Commit** — `ralph: complete task [N] - [short description]`. Ensure `.gitattributes` tracks images via LFS before committing any.
 
 ## Hard Rules
 - ONE task per invocation. No skipping ahead, no batching.
-- Every task needs tests at its required tiers. No exceptions.
+- Write tests inline with implementation. Run all unit tests every task.
 - Never modify completed (`- [x]`) tasks.
 - Never run forbidden commands (see CLAUDE.md).
 - Never generate new tasks or make product decisions. Note gaps in PROGRESS.md.

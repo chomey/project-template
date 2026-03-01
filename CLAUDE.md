@@ -72,5 +72,4 @@ Agent files live in `agents/`. Ralph loads the matching file per task.
 - Git LFS required for images (`.gitattributes` must track `*.png *.jpg *.gif *.webp *.svg`)
 
 ## Notes
-- {{NOTE_1}}
-- {{NOTE_2}}
+<!-- Project-specific notes added during setup -->

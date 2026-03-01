@@ -1,59 +1,23 @@
-# Product Requirements Document
+# Product Requirements
 
-## Project Name
-<!-- Replace with your project name -->
-{{PROJECT_NAME}}
+## What
+<!-- One sentence: what is this? -->
 
-## Overview
-<!-- Brief description of what this project does -->
-{{PROJECT_DESCRIPTION}}
+## Why
+<!-- What problem does it solve? Who has this problem? -->
 
-## Goals
-<!-- What are we trying to achieve? -->
-- [ ] {{GOAL_1}}
-- [ ] {{GOAL_2}}
-- [ ] {{GOAL_3}}
+## Users
+<!-- Primary user persona(s). Be specific. -->
 
-## Target Users
-<!-- Who is this for? -->
-{{TARGET_USERS}}
+## Core Features (MVP)
+<!-- Numbered list. Each feature = one sentence + acceptance criteria. -->
+1. **Feature**: Description. _Done when: [measurable criteria]_
 
-## Tech Stack
-<!-- Languages, frameworks, tools -->
-- Language: {{LANGUAGE}}
-- Framework: {{FRAMEWORK}}
-- Database: {{DATABASE}}
-- Other: {{OTHER_TOOLS}}
-
-## Features
-
-### Core Features (MVP)
-<!-- The minimum set of features needed -->
-1. {{FEATURE_1}}: {{FEATURE_1_DESCRIPTION}}
-2. {{FEATURE_2}}: {{FEATURE_2_DESCRIPTION}}
-3. {{FEATURE_3}}: {{FEATURE_3_DESCRIPTION}}
-
-### Nice-to-Have Features
-<!-- Features that can come later -->
-1. {{FEATURE_4}}: {{FEATURE_4_DESCRIPTION}}
-2. {{FEATURE_5}}: {{FEATURE_5_DESCRIPTION}}
-
-## Constraints
-<!-- Technical or business constraints -->
-- {{CONSTRAINT_1}}
-- {{CONSTRAINT_2}}
-
-## Success Criteria
-<!-- How do we know this is done and working? -->
-- [ ] {{CRITERIA_1}}
-- [ ] {{CRITERIA_2}}
-- [ ] {{CRITERIA_3}}
-
-## Out of Scope
+## Non-Goals (v1)
 <!-- What are we explicitly NOT building? -->
-- {{OUT_OF_SCOPE_1}}
-- {{OUT_OF_SCOPE_2}}
 
-## References
-<!-- Links, docs, inspiration -->
-- {{REFERENCE_1}}
+## Tech Constraints
+<!-- Hard requirements: platform, performance, compliance, integrations -->
+
+## Success Metrics
+<!-- How do we know it's working? Be quantitative where possible. -->

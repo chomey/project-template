@@ -38,13 +38,17 @@ Agent files live in `agents/`. Ralph loads the matching file per task.
 
 ### Task Format
 ```
-- [ ] Task N: Short title — Description [@agent-tag]
+- [ ] Task N: Title — Description [@agent-tag]
+- [ ] Task N: Title (needs: 1, 3) — Description [@agent-tag]
 ```
+
+`(needs: N, M)` declares dependencies. A task is **ready** when it has no `needs:` or all its dependencies are `- [x]`. Ready tasks with no shared files can run in parallel.
 
 ### Rules
 - Prefer tasks for all meaningful work. Inline changes only for small fixes in interactive sessions.
 - Tasks are immutable once completed (`- [x]`).
-- Order: external deps → scaffolding → UI shell → core screens → tests → backend → polish.
+- Planning agents should declare `(needs:)` to enable parallel execution.
+- Order: external deps → scaffolding → UI shell → core screens → backend → polish.
 
 ## External Dependencies
 

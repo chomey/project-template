@@ -1,11 +1,19 @@
 # Dependencies
 node_modules/
+vendor/
+__pycache__/
+*.pyc
+.venv/
 
 # Build output
 dist/
 build/
 .next/
 out/
+target/
+*.o
+*.so
+*.dylib
 
 # Environment
 .env
@@ -15,16 +23,23 @@ out/
 # Testing
 /playwright-report/
 /test-results/
+coverage/
+.nyc_output/
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
+*~
 
 # OS
 .DS_Store
 Thumbs.db
 
+# Ralph
+.ralph-log.jsonl
+
 # Misc
 *.log
+tmp/

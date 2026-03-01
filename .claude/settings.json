@@ -2,14 +2,44 @@
   "permissions": {
     "allow": [
       "Bash(git add *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(git stash *)",
+      "Bash(git log *)",
+      "Bash(git diff *)",
+      "Bash(git status *)",
+      "Bash(npx *)",
+      "Bash(pnpm *)",
+      "Bash(npm *)",
+      "Bash(bun *)",
+      "Bash(node *)",
+      "Bash(python *)",
+      "Bash(go *)",
+      "Bash(cargo *)",
+      "Bash(make *)",
+      "Bash(ls *)",
+      "Bash(wc *)",
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(chmod *)",
+      "Bash(which *)",
+      "Bash(command *)",
+      "Bash(pg_isready *)",
+      "Bash(redis-cli *)",
+      "Bash(curl *)"
     ],
     "deny": [
       "Bash(docker *)",
       "Bash(docker)",
       "Bash(docker-compose *)",
       "Bash(docker-compose)",
-      "Bash(docker compose *)"
+      "Bash(docker compose *)",
+      "Bash(rm -rf *)",
+      "Bash(git push *)",
+      "Bash(git reset --hard *)"
     ]
   }
 }

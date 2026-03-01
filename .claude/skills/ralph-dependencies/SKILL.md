@@ -1,30 +1,25 @@
 ---
 name: ralph-dependencies
-description: "Protocol for checking external service dependencies before Ralph task execution. Handles missing dependency detection and ACTION REQUIRED prompts."
+description: "Check external service dependencies before Ralph task execution."
 user-invocable: false
 ---
 
-# How Ralph Handles Missing Dependencies
+# Dependency Check Protocol
 
-Before starting implementation on a task, Ralph MUST:
+Before each task, check `## External Dependencies` in CLAUDE.md:
 
-1. **Determine which dependencies apply to the current task.** Each dependency has an optional `required_by` field listing task numbers that need it. If `required_by` is omitted, the dependency applies to ALL tasks. If the current task number is not in any dependency's `required_by` list, skip the check for that dependency.
-2. **Check only the applicable dependencies** by running their `check` commands
-3. If all applicable checks pass (or none apply), proceed with the task normally
-4. If ANY applicable check fails, **do NOT attempt the task**. Instead:
-   a. Print a clear `ACTION REQUIRED` block listing every failing dependency and the exact command to start it:
-      ```
-      ══════════════════════════════════════════════════
-      ACTION REQUIRED — External dependencies not running
-      ══════════════════════════════════════════════════
+1. Find dependencies where `required_by` includes this task number (or is omitted = all tasks)
+2. Run each applicable `check` command
+3. If all pass → proceed
+4. If any fail → print `ACTION REQUIRED` block, log in PROGRESS.md, stop:
 
-      The following dependencies are needed for this task but are not available:
+```
+══════════════════════════════════════
+ACTION REQUIRED — Dependencies missing
+══════════════════════════════════════
+✗ [name]
+  → Run: [start command]
 
-      ✗ PostgreSQL (via Docker)
-        → Run: docker compose up -d db
-
-      After starting them, re-run Ralph to continue.
-      ══════════════════════════════════════════════════
-      ```
-   b. Log the blocker in PROGRESS.md under the current task
-   c. **Stop the current iteration immediately** — do NOT proceed, do NOT skip to another task
+Start dependencies and re-run Ralph.
+══════════════════════════════════════
+```
